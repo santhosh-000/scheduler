@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SCHEDULER</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root {
+  --primary: #3b82f6;
+  --primary-hover: #2563eb;
+  --dark: #0f172a;
+  --sidebar-bg: #1e293b;
+  --light-bg: #f1f5f9;
+  --card: #ffffff;
+  --border: #e2e8f0;
+  --text-main: #1e293b;
+  --text-muted: #64748b;
+  
+  /* Status Colors */
+  --poster: #dbeafe;
+  --poster-text: #1e40af;
+  --reel: #dcfce7;
+  --reel-text: #166534;
+  --both: #f3e8ff;
+  --both-text: #6b21a8;
+  --extra: #fef9c3;
+  --extra-text: #854d0e;
+  --leave: #fee2e2;
+  --leave-text: #991b1b;
+}
+
+* { box-sizing: border-box; font-family: 'Inter', -apple-system, sans-serif; }
+
+/* DISABLE TEXT CURSOR EVERYWHERE BY DEFAULT */
+html, body {
+  margin: 0; height: 100%; overflow: hidden;
+  background: var(--light-bg); color: var(--text-main);
+  user-select: none;
+  cursor: default;
+}
+
+/* ENABLE CURSOR ONLY FOR INPUTS AND SELECTS */
+input, select, textarea, #reportContent, .edit-input, #clientNotepad {
+  user-select: text;
+  cursor: text;
+}
+
+.app { display: flex; height: 100vh; }
+
+/* SIDEBAR REFRESH */
+.sidebar {
+  width: 260px; background: var(--sidebar-bg); color: #fff;
+  padding: 24px 16px; display: flex; flex-direction: column;
+  transition: all 0.3s ease; box-shadow: 4px 0 10px rgba(0,0,0,0.05);
+}
+
+.sidebar h2 { font-size: 1.2rem; margin-bottom: 20px; color: white; font-weight: 800; letter-spacing: 1px; }
+
+.sidebar input {
+  background: #334155; border: 1px solid #475569; color: white;
+  padding: 10px; margin-bottom: 12px; border-radius: 8px; width: 100%;
+}
+
+.sidebar button {
+  width: 100%; padding: 10px; margin-bottom: 10px; border-radius: 8px;
+  border: none; cursor: pointer; font-weight: 600; transition: 0.2s;
+}
+
+.btn-add { 
+  background: var(--primary); 
+  color: white; 
+  border: none !important; 
+  border-radius: 10px !important; 
+  outline: none;
+}
+.btn-add:hover { background: var(--primary-hover); }
+
+.btn-path { background: #6366f1; color: white; }
+.btn-download { background: #10b981; color: white; margin-top: auto; }
+.btn-download:hover { background: #059669; }
+
+.sidebar ul { list-style: none; padding: 0; margin-top: 20px; flex: 1; overflow-y: auto; }
+.sidebar li {
+  padding: 12px; border-radius: 8px; cursor: pointer; margin-bottom: 4px;
+  transition: 0.2s; color: #cbd5e1;
+}
+.sidebar li:hover { background: #334155; color: #fff; }
+
+/* MAIN CONTENT */
+.main { flex: 1; padding: 24px; display: flex; flex-direction: column; gap: 20px; overflow: hidden; }
+
+header { font-size: 24px; font-weight: 700; color: var(--dark); }
+
+.card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 12px; padding: 20px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+}
+
+.card h3 { margin-top: 0; font-size: 16px; color: var(--text-muted); margin-bottom: 16px; }
+
+/* FORM ELEMENTS */
+.form-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.form-row input, select {
+  padding: 10px; border-radius: 8px; border: 1px solid var(--border);
+  outline: none; transition: border-color 0.2s;
+}
+.form-row input:focus, select:focus { border-color: var(--primary); }
+
+.delete-client-btn {
+  background: #fff; color: #ef4444; border: 1px solid #fee2e2;
+  border-radius: 8px; padding: 8px 12px; cursor: pointer; transition: 0.2s;
+}
+.delete-client-btn:hover { background: #fee2e2; }
+
+.details-btn {
+  background: #f1f5f9; color: #475569; border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 12px; cursor: pointer; transition: 0.2s; font-weight: 600;
+}
+.details-btn:hover { background: #e2e8f0; }
+
+/* COUNTS/BADGES */
+.counts { display: flex; gap: 12px; }
+.badge {
+  background: #fff; border: 1px solid var(--border); padding: 6px 12px;
+  border-radius: 10px; font-size: 13px; font-weight: 600;
+}
+
+/* CALENDAR & NOTES */
+.schedule-container { display: flex; gap: 20px; flex: 1; min-height: 0; overflow: hidden; }
+
+.calendar-wrapper { flex: 2; display: flex; flex-direction: column; overflow: hidden; }
+
+.calendar-header {
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px;
+  margin-bottom: 10px; text-align: center; font-weight: 600; font-size: 12px;
+  color: var(--text-muted); text-transform: uppercase;
+}
+
+.calendar-scroll-area { overflow-y: auto; flex: 1; }
+
+.calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+
+.day {
+  min-height: 60px; background: #fff; border: 1px solid var(--border);
+  border-radius: 10px; padding: 8px; cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s; display: flex; flex-direction: column;
+}
+.day:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+
+.day-num { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+.day-type-label {
+  font-size: 10px; text-transform: uppercase; font-weight: 800;
+  text-align: center; margin-top: auto; padding: 2px; border-radius: 4px;
+}
+
+/* DAY STATUS COLORS */
+.poster { background: var(--poster) !important; color: var(--poster-text); }
+.reel { background: var(--reel) !important; color: var(--reel-text); }
+.both { background: var(--both) !important; color: var(--both-text); }
+.extra { background: var(--extra) !important; color: var(--extra-text); }
+.leave { background: var(--leave) !important; color: var(--leave-text); }
+
+/* NOTES SECTION */
+.notes-wrapper { flex: 1; display: flex; flex-direction: column; gap: 15px; overflow-y: auto; }
+
+.note-box-container {
+  background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+}
+.note-box-container h4 { margin: 0 0 12px 0; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+
+.manual-note-add { display: flex; gap: 8px; margin-bottom: 12px; }
+.manual-note-add input { flex: 1; padding: 8px; border-radius: 6px; border: 1px solid var(--border); font-size: 12px; }
+.manual-note-add button { background: var(--primary); color: #fff; border: none; border-radius: 6px; padding: 0 12px; cursor: pointer; }
+
+/* MODALS */
+.modal {
+  position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 1000;
+}
+.modal-box {
+  background: #fff; padding: 24px; border-radius: 16px; width: 320px;
+  box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
+}
+
+.report-modal-box { width: 90%; max-width: 700px; height: 80vh; display: flex; flex-direction: column; }
+
+/* NOTEPAD STYLE */
+#clientNotepad {
+  width: 100%; flex: 1; min-height: 250px; background: #ffffff; border: 1px solid #3b82f6;
+  border-radius: 8px; padding: 15px; font-family: 'Inter', sans-serif; font-size: 14px;
+  line-height: 1.6; resize: none; color: #1e293b; outline: none;
+}
+
+#reportContent {
+  flex: 1; background: #f8fafc; padding: 20px; border-radius: 10px; 
+  overflow-y: auto; font-family: 'Courier New', Courier, monospace; font-size: 13px;
+  border: 1px solid var(--border); margin: 15px 0;
+  white-space: pre-wrap; line-height: 1.4; color: #1e293b;
+}
+
+#modalOptions button {
+  width: 100%; margin: 6px 0; padding: 12px; border-radius: 10px; border: none;
+  font-weight: 600; cursor: pointer; transition: 0.2s;
+}
+#modalOptions button:hover { filter: brightness(0.9); }
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+
+.note-item, .leave-item {
+  padding: 10px; border-radius: 8px; margin-bottom: 8px; font-size: 13px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.note-item { background: var(--extra); border-left: 4px solid #eab308; }
+.leave-item { background: var(--leave); border-left: 4px solid #ef4444; }
+
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<aside class="sidebar">
+  <h2 style="color: white; font-weight: 800; margin-bottom: 10px; margin-top: 2px;">SCHEDULER</h2>
+  <button class="btn-path" onclick="openPathModal()" style="margin-bottom: 20px;">⚙️ DB Path Settings</button>
+  <input id="designerInput" placeholder="New Designer name">
+  <button class="btn-add" onclick="addDesigner()">+ Add Designer</button>
+  <ul id="designerList"></ul>
+  <button class="btn-download" onclick="generateReportView()">📄 View Monthly Report</button>
+</aside>
+
+<div class="main">
+<header id="activeDesignerLabel">Welcome!</header>
+
+<div class="card" style="margin-bottom: 20px;">
+  <h3>Client Management</h3>
+  <div class="form-row">
+    <input id="clientName" placeholder="Client name" style="flex:2">
+    <input id="weeklyPoster" type="number" placeholder="Posters/Week" style="flex:1">
+    <input id="weeklyReel" type="number" placeholder="Reels/Week" style="flex:1">
+    <button class="btn-add" onclick="addClient()" style="padding: 10px 20px;">Add Client</button>
+  </div>
+  <div style="display:flex; gap:10px; margin-top:15px; align-items: center;">
+    <select id="clientDropdown" onchange="selectClient(this.value)" style="min-width: 200px;">
+      <option value="">Select a Client</option>
+    </select>
+    <button class="details-btn" onclick="openDetailsModal()">📝 Details</button>
+    <button class="delete-client-btn" onclick="openDeleteClientModal()">Delete Client</button>
+  </div>
+</div>
+
+<div class="card" style="flex:1; display:flex; flex-direction:column; overflow:hidden;">
+  <div style="display:flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 15px;">
+    <div style="display:flex; align-items: center; gap: 20px;">
+        <h3 id="activeClientLabel" style="margin-bottom:0; color: var(--dark); font-size: 18px;">Select Client</h3>
+        <div class="counts">
+            <div class="badge">Target: <span id="targetPoster" style="color:var(--primary)">0</span> P / <span id="targetReel" style="color:var(--primary)">0</span> R</div>
+            <div class="badge">Completed: <span id="donePoster" style="color:#10b981">0</span> P / <span id="doneReel" style="color:#10b981">0</span> R</div>
+        </div>
+    </div>
+    
+    <div style="display:flex; gap:8px;">
+      <select id="monthSelect" onchange="renderCalendar()"></select>
+      <select id="startDaySelect" onchange="updateMonthSettings()"></select>
+      <select id="endDateSelect" onchange="updateMonthSettings()"></select>
+      <button onclick="openResetAlert()" style="background:none; border:1px solid var(--border); border-radius:8px; cursor:pointer; padding:5px 10px;">🔄 Reset</button>
+    </div>
+  </div>
+
+  <div class="schedule-container">
+    <div class="calendar-wrapper">
+      <div class="calendar-header" id="calHeader"></div>
+      <div class="calendar-scroll-area">
+        <div class="calendar" id="calendar"></div>
+      </div>
+    </div>
+    
+    <div class="notes-wrapper">   
+      <div class="note-box-container">
+        <h4>📝 Extra Work</h4>
+        <div class="manual-note-add">
+          <input type="text" id="manualExtraText" placeholder="Quick add...">
+          <button onclick="addManualNote('extra')">+</button>
+        </div>
+        <div id="notesList"></div>
+      </div>
+      
+      <div class="note-box-container">
+        <h4>🛑 Leave Log</h4>
+        <div class="manual-note-add">
+          <input type="text" id="manualLeaveText" placeholder="Quick add...">
+          <button onclick="addManualNote('leave')">+</button>
+        </div>
+        <div id="leaveList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+</div>
+
+<div class="modal" id="pathModal">
+  <div class="modal-box" style="width: 400px; text-align: center;">
+    <h3 style="margin-top:0">📁 Database Path Settings</h3>
+    <p style="font-size: 13px; color: var(--text-muted);">Select a root folder. Data will be saved automatically.</p>
+    <div id="pathStatus" style="background: #f1f5f9; padding: 10px; border-radius: 8px; font-size: 11px; margin-bottom: 15px; word-break: break-all; font-family: monospace;">No path selected</div>
+    <button class="btn-add" onclick="browseDBFolder()" style="width:100%; margin-bottom: 10px;">Browse / Select Folder</button>
+    <div style="display:flex; gap:10px">
+      <button onclick="closePathModal()" style="flex:1; padding:10px; border-radius:8px; border:1px solid #ddd; background:white; cursor:pointer">Cancel</button>
+      <button class="btn-download" onclick="manualUpdateDB()" style="flex:1; padding:10px; border:none; border-radius:8px; cursor:pointer; font-weight: bold;">Update Database</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="detailsModal">
+  <div class="modal-box report-modal-box">
+    <h3 id="notepadHeader" style="margin:0; padding-bottom: 10px;">Client Notepad</h3>
+    <textarea id="clientNotepad" placeholder="Enter important details about this client..."></textarea>
+    <div style="display:flex; gap:10px; margin-top: 15px;">
+      <button onclick="closeDetailsModal()" style="flex:1; padding:12px; border-radius:8px; border:1px solid #ddd; background:white; cursor:pointer">Cancel</button>
+      <button onclick="saveNotepad()" style="flex:1; padding:12px; border-radius:8px; border:none; background:var(--primary); color:white; cursor:pointer; font-weight: 600;">💾 Save Notes</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="reportModal">
+  <div class="modal-box report-modal-box">
+    <h3 style="margin:0; padding-bottom: 10px; font-family: 'Inter', sans-serif;">Monthly Report Preview</h3>
+    <div id="reportContent"></div>
+    <div style="display:flex; gap:10px">
+      <button onclick="closeReportModal()" style="flex:1; padding:12px; border-radius:8px; border:1px solid #ddd; background:white; cursor:pointer">Close</button>
+      <button onclick="downloadFromPreview()" style="flex:1; padding:12px; border-radius:8px; border:none; background:var(--primary); color:white; cursor:pointer; font-weight: 600;">Download as TXT</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <div id="modalOptions">
+      <h3 style="margin-top:0; font-size: 16px;">Set Task for Day</h3>
+      <button class="poster" onclick="setDay('poster')">Poster</button>
+      <button class="reel" onclick="setDay('reel')">Reel</button>
+      <button class="both" onclick="setDay('both')">Both Posters & Reel</button>
+      <button class="extra" onclick="showExtraInput()">Extra Work</button>
+      <button class="leave" onclick="showLeaveInput()">Mark Leave</button>
+      <button onclick="closeModal()" style="background:#f1f5f9; color:#64748b; margin-top:10px">Cancel</button>
+    </div>
+    <div id="extraInputBox" class="input-box" style="display:none">
+      <h4 style="margin-top:0">Extra Work Details</h4>
+      <input type="text" id="extraNoteText" placeholder="e.g. Logo Identity" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:8px; margin-bottom:10px">
+      <button class="btn-add" onclick="saveExtraWork()" style="width:100%; padding:10px; border:none; border-radius:8px; color:white">Save</button>
+      <button onclick="backToOptions()" style="width:100%; background:none; border:none; margin-top:10px; cursor:pointer; color:var(--text-muted)">Back</button>
+    </div>
+    <div id="leaveInputBox" class="input-box" style="display:none">
+      <h4 style="margin-top:0">Leave Reason</h4>
+      <input type="text" id="leaveNoteText" placeholder="Reason..." style="width:100%; padding:10px; border:1px solid #ddd; border-radius:8px; margin-bottom:10px">
+      <button class="leave" onclick="saveLeave()" style="width:100%; padding:10px; border:none; border-radius:8px; cursor:pointer">Confirm Leave</button>
+      <button onclick="backToOptions()" style="width:100%; background:none; border:none; margin-top:10px; cursor:pointer; color:var(--text-muted)">Back</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="resetModal">
+  <div class="modal-box" style="text-align:center">
+    <h3>Reset Calendar?</h3>
+    <p style="color:var(--text-muted); font-size:14px">This will clear all tasks for this month.</p>
+    <div style="display:flex; gap:10px; margin-top:20px">
+      <button onclick="closeReset()" style="flex:1; padding:10px; border:none; border-radius:8px; cursor:pointer">Cancel</button>
+      <button onclick="confirmReset()" style="flex:1; padding:10px; border:none; border-radius:8px; background:#ef4444; color:white; cursor:pointer">Yes, Reset</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="deleteClientModal">
+  <div class="modal-box" style="text-align:center">
+    <h3>Delete Client?</h3>
+    <p>Permanently remove <b id="deleteClientTargetName"></b> and all their data?</p>
+    <div style="display:flex; gap:10px; margin-top:20px">
+      <button onclick="closeDeleteClientModal()" style="flex:1; padding:10px; border:none; border-radius:8px; cursor:pointer">Cancel</button>
+      <button onclick="confirmDeleteClient()" style="flex:1; padding:10px; border:none; border-radius:8px; background:#ef4444; color:white; cursor:pointer">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="deleteDesignerModal">
+  <div class="modal-box" style="text-align:center">
+    <h3 style="color:#ef4444">Delete Designer?</h3>
+    <p>Permanently remove <b id="deleteTargetName"></b>?</p>
+    <div style="display:flex; gap:10px; margin-top:20px">
+      <button onclick="closeDeleteDesignerModal()" style="flex:1; padding:10px; border:none; border-radius:8px; cursor:pointer">Cancel</button>
+      <button onclick="confirmDeleteDesigner()" style="flex:1; padding:10px; border:none; border-radius:8px; background:#ef4444; color:white; cursor:pointer">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let data=JSON.parse(localStorage.getItem("scheduler"))||{};
+let activeDesigner=null, activeClient=null, selectedDay=null;
+let designerToDelete = null;
+let dbFolderHandle = localStorage.getItem("dbPath") || null; 
+const year=new Date().getFullYear();
+
+const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const monthNamesLong = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+const monthSelect = document.getElementById("monthSelect");
+monthNames.forEach((m, i) => monthSelect.add(new Option(m, i)));
+monthSelect.value = new Date().getMonth();
+
+const startDaySelect = document.getElementById("startDaySelect");
+const endDateSelect = document.getElementById("endDateSelect");
+const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+dayNames.forEach((d, i) => {
+  startDaySelect.add(new Option(d + " Start", i));
+  const hDiv = document.createElement("div"); hDiv.textContent = d; 
+  document.getElementById("calHeader").appendChild(hDiv);
+});
+
+for(let i=28; i<=31; i++) {
+  const opt = new Option(i + " Days", i); if(i===31) opt.selected = true; endDateSelect.add(opt);
+}
+
+const activeDesignerLabel = document.getElementById("activeDesignerLabel");
+const activeClientLabel = document.getElementById("activeClientLabel");
+
+if(dbFolderHandle) document.getElementById('pathStatus').innerText = "Database Root: " + dbFolderHandle;
+
+function cleanName(n) { return n.replace(/[/\\?%*:|"<>]/g, '-'); }
+
+function save(){
+  localStorage.setItem("scheduler",JSON.stringify(data));
+  localStorage.setItem("dbPath", dbFolderHandle);
+  if(dbFolderHandle) {
+    exportDataToPath(true).catch(e => console.warn("Background sync failed:", e));
+  }
+}
+
+function openPathModal() { document.getElementById('pathModal').style.display = 'flex'; }
+function closePathModal() { document.getElementById('pathModal').style.display = 'none'; }
+
+async function browseDBFolder() {
+  try {
+    const folderPath = await window.electronAPI.selectFolder();
+    if (folderPath) {
+      dbFolderHandle = folderPath;
+      document.getElementById('pathStatus').innerText = "Database Root: " + folderPath;
+      save();
+      alert("Database folder linked successfully!");
+    }
+  } catch (err) {
+    alert("Error selecting folder: " + err.message);
+  }
+}
+
+async function manualUpdateDB() {
+  if (!dbFolderHandle) { alert("Please select a database folder first!"); return; }
+  await exportDataToPath(false);
+  closePathModal();
+}
+
+async function exportDataToPath(isAuto = false) {
+  if (!dbFolderHandle) return;
+  
+  try {
+    for (const designer of Object.keys(data)) {
+        const clients = data[designer];
+        for (const clientName of Object.keys(clients)) {
+            const client = clients[clientName];
+            let csv = "CLIENT,MONTH,DATE,WORK_TYPE,EXTRA_WORK_LOG,LEAVE_LOG,GENERAL_NOTES\n";
+            
+            // Format General Notes to avoid repetition and handle line breaks
+            const escapedNotepad = `"${(client.notepad || "").replace(/"/g, '""')}"`;
+            
+            Object.keys(client.months).forEach(mKey => {
+                const [y, mIdx] = mKey.split('-');
+                const sched = client.months[mKey].schedule || {};
+                const notes = client.months[mKey].notes || {};
+                Object.keys(sched).forEach(day => {
+                    const type = sched[day];
+                    const noteContent = (notes[day] || "").replace(/"/g, '""');
+                    let extraLog = type === 'extra' ? `"${noteContent}"` : "";
+                    let leaveLog = type === 'leave' ? `"${noteContent}"` : "";
+                    
+                    // Empty column for General Notes for all intermediate rows
+                    csv += `"${clientName}","${monthNamesLong[mIdx]} ${y}","${day}","${type}",${extraLog},${leaveLog},""\n`;
+                });
+            });
+
+            // ADD THE SINGLE PARAGRAPH NOTE ONLY AT THE VERY LAST ROW OF THE CSV
+            csv += `"${clientName}","Summary","","","","",${escapedNotepad}\n`;
+
+            const filePath = `${dbFolderHandle}/${designer}/${cleanName(clientName)}.csv`;
+            await window.electronAPI.writeCSV({ filePath, content: csv });
+        }
+    }
+    if(!isAuto) alert("Database updated successfully!");
+  } catch (err) { console.error("Sync error:", err); }
+}
+
+async function deleteFromDB(designer, client = null) {
+    if(!dbFolderHandle) return;
+    const targetPath = client 
+        ? `${dbFolderHandle}/${designer}/${cleanName(client)}.csv`
+        : `${dbFolderHandle}/${designer}`;
+    await window.electronAPI.deletePath(targetPath);
+}
+
+function addDesigner(){
+  const input = document.getElementById("designerInput");
+  const n = input.value.trim(); 
+  if(!n) return;
+  data[n] = data[n] || {}; 
+  input.value = ""; 
+  save(); 
+  renderDesigners();
+}
+
+function renderDesigners(){
+  const list = document.getElementById("designerList");
+  list.innerHTML="";
+  Object.keys(data).forEach(d=>{
+    const li=document.createElement("li"); 
+    li.textContent=d;
+    li.onclick=()=>{ 
+        activeDesigner=d; 
+        activeDesignerLabel.textContent= "Designer: " + d; 
+        renderClients(); 
+    };
+    li.oncontextmenu = (e) => { 
+        e.preventDefault(); 
+        designerToDelete = d; 
+        document.getElementById('deleteTargetName').textContent = d; 
+        document.getElementById('deleteDesignerModal').style.display = 'flex'; 
+    };
+    list.appendChild(li);
+  });
+}
+
+function closeDeleteDesignerModal() { document.getElementById('deleteDesignerModal').style.display = 'none'; designerToDelete = null; }
+
+async function confirmDeleteDesigner() {
+    if(designerToDelete) {
+        const dName = designerToDelete;
+        await deleteFromDB(dName);
+        delete data[dName];
+        if(activeDesigner === dName) { 
+            activeDesigner = null; 
+            activeDesignerLabel.textContent = "Welcome!"; 
+            activeClient = null; 
+            renderClients(); 
+            document.getElementById("calendar").innerHTML = ""; 
+        }
+        save(); renderDesigners();
+    }
+    closeDeleteDesignerModal();
+}
+
+function addClient(){
+  if(!activeDesigner) { alert("Please select a designer first!"); return; }
+  const nameInput = document.getElementById("clientName");
+  const name = nameInput.value.trim(); 
+  if(!name) return;
+  const wp = document.getElementById("weeklyPoster").value;
+  const wr = document.getElementById("weeklyReel").value;
+  
+  data[activeDesigner][name] = { 
+      weekly:{ poster:+wp||0, reel:+wr||0 }, 
+      months:{}, 
+      notepad: "" 
+  };
+  
+  nameInput.value = "";
+  document.getElementById("weeklyPoster").value = "";
+  document.getElementById("weeklyReel").value = "";
+  
+  save(); 
+  renderClients();
+}
+
+function renderClients(){
+  const dropdown = document.getElementById("clientDropdown");
+  dropdown.innerHTML='<option value="">Select a Client</option>';
+  if(activeDesigner && data[activeDesigner]){
+      Object.keys(data[activeDesigner]).forEach(c => {
+          dropdown.innerHTML += `<option value="${c}">${c}</option>`;
+      });
+  }
+}
+
+function selectClient(c){ 
+    activeClient=c; 
+    activeClientLabel.textContent= c || "Select Client"; 
+    renderCalendar(); 
+}
+
+function openDeleteClientModal() {
+  if(!activeClient) { alert("Please select a client first!"); return; }
+  document.getElementById('deleteClientTargetName').textContent = activeClient;
+  document.getElementById('deleteClientModal').style.display = 'flex';
+}
+function closeDeleteClientModal() { document.getElementById('deleteClientModal').style.display = 'none'; }
+
+async function confirmDeleteClient() {
+    if(activeClient && activeDesigner) {
+        const cName = activeClient;
+        const dName = activeDesigner;
+        await deleteFromDB(dName, cName);
+        delete data[dName][cName];
+        activeClient = null;
+        activeClientLabel.textContent = "Select Client";
+        save();
+        renderClients();
+        document.getElementById("calendar").innerHTML = "";
+    }
+    closeDeleteClientModal();
+}
+
+function openDetailsModal() {
+  if (!activeClient || !activeDesigner) { alert("Please select a client first!"); return; }
+  document.getElementById('notepadHeader').innerText = `Notes for ${activeClient}`;
+  document.getElementById('clientNotepad').value = data[activeDesigner][activeClient].notepad || "";
+  document.getElementById('detailsModal').style.display = 'flex';
+}
+function closeDetailsModal() { document.getElementById('detailsModal').style.display = 'none'; }
+function saveNotepad() {
+    data[activeDesigner][activeClient].notepad = document.getElementById('clientNotepad').value;
+    save();
+    closeDetailsModal();
+}
+
+function renderCalendar(){
+  if(!activeClient || !activeDesigner) return;
+  const key=`${year}-${monthSelect.value}`;
+  const client=data[activeDesigner][activeClient];
+  if(!client.months[key]) client.months[key]={schedule:{}, notes:{}, manualNotes:[]};
+  const mData = client.months[key];
+  
+  startDaySelect.value = mData.startDay || 0; 
+  endDateSelect.value = mData.totalDays || 31;
+  
+  const calendar = document.getElementById("calendar");
+  const notesList = document.getElementById("notesList");
+  const leaveList = document.getElementById("leaveList");
+  
+  calendar.innerHTML=""; notesList.innerHTML=""; leaveList.innerHTML="";
+  
+  let p=0, r=0; 
+  const start = parseInt(startDaySelect.value), total = parseInt(endDateSelect.value);
+  
+  for(let i=0; i<start; i++) { 
+      let e = document.createElement("div"); 
+      e.className="day empty-day"; 
+      calendar.appendChild(e); 
+  }
+  
+  for(let d=1; d<=total; d++){
+    let div = document.createElement("div"); div.className="day";
+    div.innerHTML = `<div class="day-num">${d}</div>`;
+    let v = mData.schedule[d];
+    if(v){
+      div.classList.add(v); 
+      if(v==="poster")p++; else if(v==="reel")r++; else if(v==="both"){p++;r++}
+      div.innerHTML += `<div class="day-type-label">${v}</div>`;
+    }
+    div.onclick=()=>{ selectedDay=d; openModal(); }; 
+    calendar.appendChild(div);
+  }
+  
+  Object.keys(mData.notes||{}).forEach(day => { 
+      if(day<=total) renderNoteItem(day, mData.schedule[day], mData.notes[day], false); 
+  });
+  
+  (mData.manualNotes||[]).forEach(n => renderNoteItem("-", n.type, n.text, true, n.id));
+  
+  const weeks = Math.ceil(total/7); 
+  document.getElementById("targetPoster").textContent = client.weekly.poster*weeks; 
+  document.getElementById("targetReel").textContent = client.weekly.reel*weeks;
+  document.getElementById("donePoster").textContent=p; 
+  document.getElementById("doneReel").textContent=r; 
+}
+
+function updateMonthSettings() {
+  if(!activeClient) return;
+  const key = `${year}-${monthSelect.value}`;
+  const client = data[activeDesigner][activeClient];
+  if(!client.months[key]) client.months[key] = {schedule:{}, notes:{}, manualNotes:[]};
+  client.months[key].startDay = parseInt(startDaySelect.value);
+  client.months[key].totalDays = parseInt(endDateSelect.value);
+  save(); renderCalendar();
+}
+
+function renderNoteItem(day, type, text, isManual, id = null) {
+  const container = (type === 'leave') ? document.getElementById("leaveList") : document.getElementById("notesList");
+  const div = document.createElement("div"); 
+  div.className = type === 'leave' ? "leave-item" : "note-item";
+  div.innerHTML = `<span><strong>${day}:</strong> ${text}</span>`;
+  const actions = document.createElement("div");
+  if(!isManual) {
+    let e = document.createElement("button"); e.style.background="none"; e.style.border="none"; e.style.cursor="pointer"; e.innerHTML="✏️";
+    e.onclick=(ev)=>{ ev.stopPropagation(); enableInlineEdit(day, type, text, div); }; actions.appendChild(e);
+  } else {
+    let d = document.createElement("button"); d.style.background="none"; d.style.border="none"; d.style.cursor="pointer"; d.innerHTML="🗑️";
+    d.onclick=(ev)=>{ ev.stopPropagation(); deleteManualNote(id); }; actions.appendChild(d);
+  }
+  div.appendChild(actions); container.appendChild(div);
+}
+
+function enableInlineEdit(day, type, oldText, domElement) {
+    domElement.innerHTML = "";
+    let inp = document.createElement("input"); inp.type="text"; inp.value=oldText; inp.className="edit-input"; inp.style.width="70%";
+    let btn = document.createElement("button"); btn.innerHTML="💾"; btn.style.background="none"; btn.style.border="none"; btn.style.cursor="pointer";
+    btn.onclick = () => {
+        let val = inp.value.trim(); 
+        if(val){ 
+            data[activeDesigner][activeClient].months[`${year}-${monthSelect.value}`].notes[day] = val; 
+            save(); renderCalendar(); 
+        }
+    };
+    domElement.appendChild(inp); domElement.appendChild(btn); inp.focus();
+}
+
+function addManualNote(type) {
+  if(!activeClient) return;
+  const inputId = type === 'extra' ? 'manualExtraText' : 'manualLeaveText';
+  const text = document.getElementById(inputId).value.trim(); 
+  if(!text) return;
+  const key = `${year}-${monthSelect.value}`;
+  const mData = data[activeDesigner][activeClient].months[key];
+  if(!mData.manualNotes) mData.manualNotes = [];
+  mData.manualNotes.push({type, text, id: Date.now()});
+  document.getElementById(inputId).value = ""; 
+  save(); renderCalendar();
+}
+
+function deleteManualNote(id) {
+  const key = `${year}-${monthSelect.value}`;
+  data[activeDesigner][activeClient].months[key].manualNotes = data[activeDesigner][activeClient].months[key].manualNotes.filter(n => n.id !== id);
+  save(); renderCalendar();
+}
+
+function openModal(){ 
+    document.getElementById('modalOptions').style.display='block'; 
+    document.getElementById('extraInputBox').style.display='none'; 
+    document.getElementById('leaveInputBox').style.display='none'; 
+    document.getElementById("modal").style.display="flex"; 
+}
+function closeModal(){ document.getElementById("modal").style.display="none"; }
+function backToOptions(){ 
+    document.getElementById('extraInputBox').style.display='none'; 
+    document.getElementById('leaveInputBox').style.display='none'; 
+    document.getElementById('modalOptions').style.display='block'; 
+}
+function showExtraInput(){ 
+    document.getElementById('modalOptions').style.display='none'; 
+    document.getElementById('extraInputBox').style.display='block'; 
+    document.getElementById('extraNoteText').focus(); 
+}
+function showLeaveInput(){ 
+    document.getElementById('modalOptions').style.display='none'; 
+    document.getElementById('leaveInputBox').style.display='block'; 
+    document.getElementById('leaveNoteText').focus(); 
+}
+
+function setDay(type){ 
+    data[activeDesigner][activeClient].months[`${year}-${monthSelect.value}`].schedule[selectedDay] = type; 
+    closeModal(); save(); renderCalendar(); 
+}
+function saveExtraWork(){ 
+    let t = document.getElementById("extraNoteText").value.trim(); 
+    if(t) saveNoteAndType('extra', t); 
+}
+function saveLeave(){ 
+    let t = document.getElementById("leaveNoteText").value.trim(); 
+    if(t) saveNoteAndType('leave', t); 
+}
+function saveNoteAndType(type, text) {
+    let mData = data[activeDesigner][activeClient].months[`${year}-${monthSelect.value}`];
+    mData.schedule[selectedDay] = type; 
+    if(!mData.notes) mData.notes={}; 
+    mData.notes[selectedDay]=text;
+    document.getElementById("extraNoteText").value=""; 
+    document.getElementById("leaveNoteText").value=""; 
+    closeModal(); save(); renderCalendar();
+}
+
+function openResetAlert(){ document.getElementById("resetModal").style.display="flex"; }
+function closeReset(){ document.getElementById("resetModal").style.display="none"; }
+function confirmReset(){
+  data[activeDesigner][activeClient].months[`${year}-${monthSelect.value}`] = { 
+      schedule:{}, notes:{}, manualNotes:[], 
+      startDay: parseInt(startDaySelect.value), 
+      totalDays: parseInt(endDateSelect.value) 
+  };
+  closeReset(); save(); renderCalendar();
+}
+
+function generateReportView() {
+  if (!activeDesigner) { alert("Please select a designer first!"); return; }
+  const monthIdx = monthSelect.value;
+  const currentMonth = monthNames[monthIdx];
+  const key = `${year}-${monthIdx}`;
+  let report = `MONTHLY REPORT - ${currentMonth.toUpperCase()} ${year}\nDESIGNER: ${activeDesigner}\n==========================================\n\n`;
+  const clients = data[activeDesigner];
+  let hasData = false;
+
+  Object.keys(clients).forEach(clientName => {
+    const client = clients[clientName];
+    const monthData = client.months[key];
+    if (monthData) {
+      hasData = true;
+      report += `CLIENT: ${clientName}\n------------------------------------------\n`;
+      let p=0, r=0;
+      Object.values(monthData.schedule || {}).forEach(v => {
+        if(v==="poster") p++; if(v==="reel") r++; if(v==="both") { p++; r++; }
+      });
+      const weeks = Math.ceil((monthData.totalDays || 31) / 7);
+      report += `Target: Poster(${client.weekly.poster * weeks}), Reel(${client.weekly.reel * weeks})\nDone: Poster(${p}), Reel(${r})\n`;
+      report += `\n`;
+    }
+  });
+
+  if (!hasData) { alert("No schedule data found!"); return; }
+  document.getElementById('reportContent').innerText = report;
+  document.getElementById('reportModal').style.display = 'flex';
+}
+
+function closeReportModal() { document.getElementById('reportModal').style.display = 'none'; }
+function downloadFromPreview() {
+  const content = document.getElementById('reportContent').innerText;
+  const blob = new Blob([content], { type: "text/plain" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); 
+  a.download = `${activeDesigner}_Report.txt`;
+  a.click();
+}
+
+renderDesigners();
+</script>
+</body>
+</html>
